@@ -1,0 +1,20 @@
+[project]
+name = "iris-engine"
+version = "0.1.0"
+description = "Personalisation MVP for Iris"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.165.0",
+    "peft>=0.22.0",
+    "pydantic-settings>=2.16.3",
+    "sentence-transformers>=6.3.0",
+    "sqlite-vec==0.1.6",
+    "sqlmodel>=0.0.50",
+    "torch>=2.15.0",
+    "transformers>=5.24.1",
+    "uvicorn[standard]>=0.55.0",
+    "wordfreq>=3.1.1",
+]
+
+[tool.uv]
+package = false
