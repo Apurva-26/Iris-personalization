@@ -2,7 +2,7 @@
 import re
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
-from memory import settings
+from database_stuff import settings
 
 TIMESTAMP_PREFIX_RE = re.compile(
     r"^(?P<indent>\s*)(?P<ts>[A-Za-z]{3} \d{2}, \d{4}\s+\d{1,2}:\d{2}:\d{2}\s*(?:AM|PM))(?P<rest>.*)$"

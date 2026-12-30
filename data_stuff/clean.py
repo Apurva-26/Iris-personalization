@@ -14,7 +14,7 @@ class MergedTurn:
         self.text = text
         self.started_at = started_at
         self.ended_at = started_at
-        self.reply_to = None
+        self.raw_turns = []
 
 
 def merge_bursts(turns, burst_minutes):
@@ -29,17 +29,10 @@ def merge_bursts(turns, burst_minutes):
             merged[-1].ended_at = raw_turn.timestamp
         else:
             merged.append(MergedTurn(speaker, raw_turn.text, raw_turn.timestamp))
-        raw_to_merged[id(raw_turn)] = merged[-1]
-
-    for raw_turn in turns:
-        if raw_turn.reply_to is None:
-            continue
-        mt = raw_to_merged[id(raw_turn)]
-        target = raw_to_merged[id(raw_turn.reply_to)]
-        if target is not mt and mt.reply_to is None:
-            mt.reply_to = target
+        merged[-1].raw_turns.append(raw_turn)
 
     return merged
+
 
 #this will only be used for importing. add another function later on so it works during live
 def give_convo_ids (merged_turns, gap_mins, first_id):

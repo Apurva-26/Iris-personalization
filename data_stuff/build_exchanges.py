@@ -4,7 +4,7 @@ one Exchange = one of my replies, plus up to context_turns right before it
 """
 
 
-from memory import Exchange
+from database_stuff import Exchange
 
 # turns =  a list of Turn objects from ONE convo, in time order.
 
