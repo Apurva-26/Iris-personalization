@@ -13,6 +13,7 @@ class MergedTurn:
         self.speaker = speaker
         self.text = text
         self.started_at = started_at
+        self.ended_at = started_at
         self.reply_to = None
 
 
@@ -23,12 +24,9 @@ def merge_bursts(turns, burst_minutes):
 
     for raw_turn in turns:
         speaker = "me" if raw_turn.sender == "Me" else "partner"
-        if (
-            merged
-            and merged[-1].speaker == speaker
-            and (raw_turn.timestamp - merged[-1].started_at) <= window
-        ):
+        if (merged and merged[-1].speaker == speaker and (raw_turn.timestamp - merged[-1].ended_at) <= window):
             merged[-1].text += "\n" + raw_turn.text
+            merged[-1].ended_at = raw_turn.timestamp
         else:
             merged.append(MergedTurn(speaker, raw_turn.text, raw_turn.timestamp))
         raw_to_merged[id(raw_turn)] = merged[-1]
@@ -43,19 +41,16 @@ def merge_bursts(turns, burst_minutes):
 
     return merged
 
+#this will only be used for importing. add another function later on so it works during live
+def give_convo_ids (merged_turns, gap_mins, first_id):
+    window = timedelta(minutes=gap_mins)
+    convo_id = first_id
+    previous = None
+    for m in merged_turns:
+        if previous is not None and (m.started_at - previous.ended_at)>window:
+            convo_id+=1
+        m.conversation_id = convo_id
+        previous = m
+    return merged_turns
 
-def split_conversations(merged_turns, gap_minutes):
-    conversations = []
-    current = []
-    window = timedelta(minutes=gap_minutes)
 
-    for mt in merged_turns:
-        if current and (mt.started_at - current[-1].started_at) > window:
-            conversations.append(current)
-            current = []
-        current.append(mt)
-
-    if current:
-        conversations.append(current)
-
-    return conversations

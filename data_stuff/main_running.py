@@ -2,19 +2,19 @@
 note to self:
 the entry point: rebuilds iris.db from data/raw_exports + data/partners.csv, prints stats.
 load_partners() -> list of dict, one partners.csv row each (phone, name, include), filtered to include=yes.
-ingest_partner(session, name) -> dict of per-partner stats; runs parse_file -> merge_bursts
+process(session, name) -> dict of per-partner stats; runs parse_file -> merge_bursts
   -> split_conversations -> saves conversations/turns via memory.py -> build_exchanges_for_conversation
   -> saves exchanges via memory.py.
-main(): init_db, delete_imported_rows, then ingest_partner for every included partner, then print.
+main(): init_db, delete_imported_rows, then process for every included partner, then print.
 """
 
 import csv
 
-from settings_edit import settings
+from memory import settings
 from data_stuff.build_exchanges import build_exchanges_for_conversation
 from data_stuff.clean import merge_bursts, split_conversations
 from data_stuff.parse_imessage import parse_file
-from memory import Conversation, Turn, delete_imported_rows, get_session, init_db, upsert_partner
+from memory import Conversation, Turn, clear_all_turns, get_session, init_db, upsert_partner
 
 
 def load_partners():
@@ -22,7 +22,7 @@ def load_partners():
         return [row for row in csv.DictReader(f) if row["include"].strip().lower() == "yes"]
 
 
-def ingest_partner(session, name):
+def process(session, name):
     partner = upsert_partner(session, name=name)
 
     path = settings.raw_exports_dir / f"{name}.txt"
@@ -80,10 +80,10 @@ def ingest_partner(session, name):
 def main():
     init_db()
     session = get_session()
-    delete_imported_rows(session)
+    clear_all_turns(session)
 
     partners = load_partners()
-    stats = [ingest_partner(session, row["name"]) for row in partners]
+    stats = [process(session, row["name"]) for row in partners]
 
     session.close()
 

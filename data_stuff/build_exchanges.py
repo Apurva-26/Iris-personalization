@@ -1,53 +1,40 @@
 """
 note to self:
-one Exchange = one of teh replies, plus the turns right before it.
-is_trivial(text) checks a reply against TRIVIAL_TEXTS (bare "ok"/"lol"/etc).
+one Exchange = one of my replies, plus up to context_turns right before it
 """
 
-import re
 
-from memory import Exchange, Turn
+from memory import Exchange
 
-#note to self: is this even needed? refine plan if necessary.
-TRIVIAL_TEXTS = {
-    "ok", "okay", "k", "kk", "lol", "lmao", "lmaooo", "haha", "hahaha",
-    "yeah", "ya", "yes", "no", "nah", "same", "fr", "bet", "aight",
-    "sure", "true", "ok lol", "yea",
-}
+# turns =  a list of Turn objects from ONE convo, in time order.
+
+# messages → turns → conversation IDs → save turns and messages → exchanges 
 
 
-def is_trivial(text):
-    cleaned = re.sub(r"[^a-z\s]", "", text.lower()).strip()
-    cleaned = re.sub(r"\s+", " ", cleaned)
-    return cleaned in TRIVIAL_TEXTS
+'''
+ex turn object
+Turn(
+    turn_id=12,
+    partner_id=1,
+    conversation_id=1,
+    speaker="me",
+    text="nah\ngot a test",      # two messages, joined
+    started_at=2026-01-01 18:04:00,
+    ended_at=2026-01-01 18:04:10,
+)
+
+'''
 
 
-def build_exchanges_for_conversation(turns, conversation_id, partner_id, embed_context_turns, prompt_context_turns):
+def build_exchanges(turns, partner_id, context_turns):
     exchanges = []
 
     for i, turn in enumerate(turns):
-        if turn.speaker != "me":
+        if turn.speaker != "me" or i==0:
             continue
-        if i == 0 or turns[i - 1].speaker != "partner":
-            continue
-
-        embed_slice = turns[max(0, i - embed_context_turns):i]
-        embed_text = "\n".join(f"{t.speaker}: {t.text}" for t in embed_slice)
-
-        context_slice = turns[max(0, i - prompt_context_turns):i]
-        context_lines = [f"{t.speaker}: {t.text}" for t in context_slice]
-        context_lines.append(f"{turn.speaker}: {turn.text}")
-        context_text = "\n".join(context_lines)
-
-        exchanges.append(
-            Exchange(
-                conversation_id=conversation_id,
-                partner_id=partner_id,
-                reply_turn_id=turn.turn_id,
-                embed_text=embed_text,
-                context_text=context_text,
-                is_trivial=is_trivial(turn.text),
-            )
-        )
+        first = turns[max(0, i-context_turns)] #first is a whole turn object, but only the id is being taken from it
+        exchanges.append(Exchange(partner_id = partner_id, conversation_id = turn.conversation_id, first_turn_id = first.turn_id, reply_turn_id = turn.turn_id))
 
     return exchanges
+
+# do this later: select(Turn).where(Turn.turn_id >= 10, Turn.turn_id <= 12)
