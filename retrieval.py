@@ -1,7 +1,7 @@
 
 from sqlmodel import select
-
-from data_stuff.database_stuff import Exchange, Message, Turn, get_session
+from sentence_transformers import SentenceTransformer
+from data_stuff.database_stuff import Exchange, Message, Turn, get_session, insert_vec_exchange
 
 
 def exchange_text(session, exchange):
@@ -22,8 +22,25 @@ def exchange_text(session, exchange):
     return "\n".join(lines)
 
 
+
+
 if __name__ == "__main__":
+    model = SentenceTransformer("nomic-ai/nomic-embed-text-v1.5")
     with get_session() as session:
-        for exchange in session.exec(select(Exchange).limit(5)).all():
-            print(exchange_text(session, exchange))
-            print("-----")
+        done = set(session.connection().exec_driver_sql("SELECT rowid FROM vec_exchanges").scalars().all())  #row id = exchange id. 
+        #without the scalalrs part, it'd give u smth like this: [(1,), (4,), (7,), (9,)] instead of thsi: [1, 4, 7, 9]
+        
+        #creating a list is required, even though it looks inefficient. 
+        exchanges = [e for e in session.exec(select(Exchange)).all() if e.exchange_id not in done]
+        #exchanges = session.exec(select(Exchance)).all()
+        for start in range(0, len(exchanges), 100):
+            chunk = exchanges[start:start + 100]
+            texts = ["search_document: " + exchange_text(session, e) for e in chunk]
+            vectors = model.encode(texts, batch_size=16)
+
+            for e, vector in zip(chunk, vectors):
+                insert_vec_exchange(session, e.exchange_id, e.partner_id, vector)
+            session.commit()
+            print(f"{start + len(chunk)} / {len(exchanges)}")
+
+

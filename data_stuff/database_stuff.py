@@ -134,7 +134,6 @@ def insert_vec_exchange(session, exchange_id, partner_id, embedding):
         "INSERT INTO vec_exchanges(rowid, partner_id, embedding) VALUES (?, ?, ?)",
         (exchange_id, partner_id, sqlite_vec.serialize_float32(embedding)),
     ) #the row id is the exchange id
-    session.commit()
 
 
 def next_conversation_id(session):
