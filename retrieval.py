@@ -8,14 +8,15 @@ def exchange_text(session, exchange):
     # reply_turn_id = last turn
     turns = session.exec(select(Turn).where(Turn.turn_id>=exchange.first_turn_id, Turn.turn_id<=exchange.reply_turn_id).order_by(Turn.turn_id)).all()
 
-    context = turns[:-1]
+    # context = turns[:-1]
     reply = turns[-1]
 
 
     answered_ids = session.exec(select(Message.reply_to_message_id).where(Message.turn_id == reply.turn_id, Message.reply_to_message_id.is_not(None))).all()
     # get the ids that messages with links point to
 
-    originals = session.exec(select(Message).where(Message.message_id.in_(answered_ids), Message.turn_id<exchange.first_turn_id).order_by(Message.message_id)).all()
+    context = (session.exec(select(Message).where(Message.message_id.in_(answered_ids), Message.turn_id<exchange.first_turn_id).order_by(Message.message_id)).all()) or turns[:-1]
+    #a list of the Messages that corrospond with the answered_ids                       The messsage must be before the first turn of the excahnge since if its alerady in the turns in the exchange, its context anyawy
 
     lines = [f"{item.speaker}: {item.text}" for item in context]
     lines.append(f"{reply.speaker}: {reply.text}")
